@@ -13,7 +13,7 @@ The skill is based on Elon Musk's 5-Step Algorithm:
 
 2. Delete parts or process.
 
-    > A rule of thumb: if you do not end up having to put back at least 10% of what you cut, you haven't deleted enough.
+    Track what gets added back without setting a target ratio.
 
 3. Simplify or Optimize.
 
@@ -21,9 +21,11 @@ The skill is based on Elon Musk's 5-Step Algorithm:
 
 5. Automate.
 
+[Lauren Tan’s post (@poteto)](https://x.com/poteto/status/2128595523787431957) also inspired how Repo Reaper reviews agent instructions. For each necessary requirement, check whether code, types, or tests already enforce it. Evaluate the remaining instructions by their effect on real tasks.
+
 ## What changes
 
-The table below shows the results of trials on two projects.
+The table below shows the results of trials on two projects. These counts and sizes do not measure agent performance.
 
 ![Size after the cut as a share of the size before: tracked Markdown −68%, all tracked content −64%, always-loaded rules −58%, plan documents −98%](docs/images/results.en.svg)
 
@@ -34,9 +36,9 @@ The table below shows the results of trials on two projects.
 | An agent skill plugin | Always-loaded rules (`CLAUDE.md`) | 12.1 KB | 5.0 KB (−58%) |
 | | Plan documents | 16 files, 452 KB | 1 file, 8.9 KB (−98%) |
 
-**What gets deleted:** plans and to-do lists of finished releases, old audit reports that a script can regenerate, rules that no one could say who asked for, and architecture lists that repeat what each file already says.
+**Candidates for removal** include finished plans with no remaining purpose, reproducible reports no longer used for comparison, obsolete rules, and instructions that repeat existing checks.
 
-**What can stay:** rules with a named owner or a real incident behind them, the current release's plan, the specification, and the decision records.
+**Keep** documents needed to run the project or reproduce results, necessary safeguards without equivalent coverage, and context needed for human judgment.
 
 ## Plan review example
 
@@ -62,7 +64,13 @@ Suppose the request is: "Add a `--version` flag to this CLI."
 
 ## Usage
 
-Call the skill by name (`/repo-reaper:repo-reaper` in Claude Code, `$repo-reaper` in Codex), or describe the task in your own words.
+| Platform | Invocation |
+| --- | --- |
+| Claude Code | `/repo-reaper:repo-reaper` |
+| Codex plugin | `$repo-reaper:repo-reaper` |
+| Codex personal skill | `$repo-reaper` |
+
+You can also describe the task in your own words. Invoke the skill directly when you need a specific review process.
 
 ### Before you start
 
@@ -76,9 +84,9 @@ Ask, for example, "Slim down the docs and rules in this repository."
 
 1. **Confirm the goal.** The agent drafts one sentence about why the project exists, and you confirm or correct it. If you are not sure, it interviews you one question at a time. It proposes nothing until the goal is confirmed.
 2. **Agree on scope and a protect list.** Items on the protect list are never questioned. The agent suggests rules that guard against loss Git cannot undo.
-3. **Review the proposal.** The agent proposes one category per batch, with about 30 rows at most. Each row shows the verdict (delete, merge, or keep), the evidence, the owner, the add-back risk, and the references to fix.
+3. **Review the proposal.** Each batch covers one category in up to about 30 rows. Check the evidence, owner, existing safeguards, add-back risk, and references to fix.
 4. **Reply with your decision**, for example "approve all, adopt 4 and 7" or "approve 1 to 8, leave 14 alone". To adopt a rule that has no owner means you become its owner, so the rule stays.
-5. **Check the result.** The agent applies only the approved rows, fixes the references, runs the build and tests if code changed, and reports the numbers before and after.
+5. **Check the result.** The agent applies only approved changes and skips items changed since review. If an edit causes a test failure, it attempts a safe rollback and reports the result.
 6. **Keep it lean.** The agent can add a short map to the README and a "Staying lean" block to `AGENTS.md` or `CLAUDE.md`.
 
 Nothing is committed for you. Review the result with `git diff`. To recover a deleted file, run `git show <commit>:<path>`.

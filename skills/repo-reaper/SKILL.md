@@ -36,17 +36,23 @@ An item stays only if it passes the test for its type. Name the test and evidenc
 | --- | --- | --- |
 | Named person | The name and where they asked: issue, PR, commit | Does the request still apply? |
 | Real incident | A specific event someone can point to | Does the risk still exist? |
-| None | Only "the team", "best practice", or "the agent suggested it" | Propose deletion |
+| None | Only "the team", "best practice", or "the agent suggested it" | Propose deletion unless a necessary safeguard lacks coverage. In that case, keep it pending maintainer review. |
 
 An AI agent is never an owner. Having an owner does not guarantee an item stays; trusted people are questioned least. A Git author is not an owner either: agents write many commits under a human name, so treat the source commit as a lead and let the user confirm. If no owner can be found, the current maintainer may adopt the item during approval.
 
-To trace an item, read it and its source commit, then stop:
+For a rule added later, use `git log -S 'distinct text' -- <path>` or `git blame -L <start>,<end> -- <path>` as leads. For file creation, use:
 
 ```bash
 git log --diff-filter=A --format='%h %ad %s' -- <path>
 ```
 
 If you still cannot say what it prevents, propose deletion and say what is unknown.
+
+**Agent instructions:** First question the requirement. Drop obsolete requirements without automating them. For each remaining instruction, record evidence in the existing proposal table:
+
+- If code, types or checks enforce it across relevant paths, propose removing redundant wording. Preserve unique decision context.
+- Keep necessary guidance until equivalent coverage is verified.
+- For judgment calls, keep only context that changes a decision.
 
 **Documents need a purpose.** A document stays if it directly serves the goal or is required to run, build, or reproduce a result.
 
@@ -68,7 +74,7 @@ Judge tracked generated output, such as reports a script rebuilds, as one set: k
 3. **Measure, then read only the items you select.**
 
    ```bash
-   wc -c CLAUDE.md AGENTS.md 2>/dev/null  # always-loaded rules
+   wc -c CLAUDE.md AGENTS.md 2>/dev/null  # file sizes only
    git ls-files -z | xargs -0 wc -c | sort -rn | head -20  # largest files
    git grep -nF '<path, file name, or directory>'  # references
    ```
@@ -80,15 +86,19 @@ Judge tracked generated output, such as reports a script rebuilds, as one set: k
 
    For a category too large to review row by row, propose a keep list instead; everything not on it is proposed for deletion.
 
-5. **Stop and wait for approval.**
-6. **Apply only what was approved.** Delete the item, then remove or redirect the references to it. For a merge, state what was removed. Leave no "moved" or "removed" notes; Git keeps the history. If a build or test fails, restore that item and report it.
+5. Record the reviewed state of deletion, merge and reference paths, including the index. **Stop and wait for approval.**
+6. **Apply only approved changes.**
+   - For code changes, run relevant builds and tests before and after.
+   - Before each write, recheck HEAD, scope, protection, index and files against the reviewed state plus your own edits. Skip and report the whole operation if any target or reference changed or became ineligible.
+   - Delete or merge and fix references. Report what was removed without leaving removal notes.
+   - Report existing failures separately. For failures you introduced, undo only your related edits, including reference fixes, and verify recovery. Never overwrite later edits. Stop and report recovery steps if the cause or safe rollback is unclear.
 7. **Leave a map.** Propose the goal and one line per top-level location for the existing README.
 8. **Propose the maintenance block** for `AGENTS.md` or `CLAUDE.md`, adapted to the project. If neither exists, ask before creating one.
 
    ```markdown
    ## Staying lean
    - Core goal: <goal>
-   - One in, one out: a change that adds a rule, document, skill, or tool names what it removes or merges. If nothing can go, explain why and get the maintainer's agreement.
+   - Before adding instructions, check existing code, tests and guidance. Remove approved duplicates and explain what decision still needs judgment.
    - After drafting a plan and before implementing it, remove anything the requested result does not need, unless a named person or a real incident requires it.
    - When a release ships, delete its plan documents and move unfinished items to the plan index.
    ```
@@ -123,13 +133,13 @@ Keep no tracking file and no size budget.
 
 ## Automation
 
-List candidates and the work they save; the user decides. If a guard must always hold, suggest moving it to a test or a hook. Do not add scripts, hooks, or checks during a run.
+For recurring failures or coverage gaps, suggest the smallest test, type, lint or hook and the guidance it could replace once verified. Do not implement checks during a run.
 
 ## Verify and report
 
 - Search for each deleted path and identifier. Expect no dangling references. Report any in files you may not change.
 - Confirm with `git status --short` and `git diff --stat` that only approved items changed.
-- Confirm that the protect list is intact. Run the build and tests if a code file changed.
+- Confirm that the protect list is intact.
 - Report before-and-after numbers, unapproved items, and how to recover: `git log --all -- <path>` and `git show <commit>:<path>`.
 
-Unrecoverable loss must be zero. Recoverable add-backs around 10% suggest a deep enough cut. It is a rule of thumb, not a quota.
+Report repository bytes, preloaded instructions and actual reads separately. Mark unknowns unmeasured. Check triggers before judging unread files. Do not infer performance from size. Report observed add-backs. Unrecoverable loss must be zero.
